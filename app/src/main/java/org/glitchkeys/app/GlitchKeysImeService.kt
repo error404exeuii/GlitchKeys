@@ -125,18 +125,20 @@ class GlitchKeysImeService : InputMethodService() {
 
     private fun addPcKeyboard(panel: LinearLayout) {
         fun row(keys: List<Pair<String, Int?>>, height: Int = 43) {
+            val compact = floatingMode
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             keys.forEach { (label, code) ->
-                line.addView(keyButton(label, if (label.length > 4) 11f else 14f) {
+                line.addView(keyButton(label, if (compact) 10f else if (label.length > 4) 11f else 14f) {
                     if (code != null) sendDownUpKeyEvents(code)
                     else currentInputConnection?.commitText(label, 1)
-                }, keyParams(if (label in listOf("Backspace", "Enter", "Shift", "Ctrl", "Alt", "Space")) 1.5f else 1f))
+                }, keyParams(if (label in listOf("Backspace", "Enter", "Shift", "Ctrl", "Alt", "Space")) 1.5f else 1f).apply { setMargins(dp(if (compact) 1 else 2), dp(1), dp(if (compact) 1 else 2), dp(1)) })
             }
-            panel.addView(line, rowParams(height))
+            panel.addView(line, rowParams(if (compact) 27 else height))
         }
-        row(listOf("Esc" to KeyEvent.KEYCODE_ESCAPE) + (1..12).map { "F$it" to (KeyEvent.KEYCODE_F1 + it - 1) }, 40)
+        row(listOf("Esc" to KeyEvent.KEYCODE_ESCAPE) + (1..6).map { "F$it" to (KeyEvent.KEYCODE_F1 + it - 1) }, 40)
+        row((7..12).map { "F$it" to (KeyEvent.KEYCODE_F1 + it - 1) }, 40)
         row(listOf("~" to null, "1" to null, "2" to null, "3" to null, "4" to null, "5" to null, "6" to null, "7" to null, "8" to null, "9" to null, "0" to null, "-" to null, "=" to null, "Backspace" to KeyEvent.KEYCODE_DEL), 43)
-        row(listOf("Tab" to KeyEvent.KEYCODE_TAB) + "qwertyuiop".map { it.toString() to null } + listOf("[" to null, "]" to null, "slash" to null), 43)
+        row(listOf("Tab" to KeyEvent.KEYCODE_TAB) + "qwertyuiop".map { it.toString() to null } + listOf("[" to null, "]" to null, "\\" to null), 43)
         row(listOf("Caps" to KeyEvent.KEYCODE_CAPS_LOCK) + "asdfghjkl".map { it.toString() to null } + listOf(";" to null, "'" to null, "Enter" to KeyEvent.KEYCODE_ENTER), 43)
         row(listOf("Shift" to KeyEvent.KEYCODE_SHIFT_LEFT) + "zxcvbnm".map { it.toString() to null } + listOf("," to null, "." to null, "/" to null, "Shift" to KeyEvent.KEYCODE_SHIFT_RIGHT), 43)
         row(listOf("Ctrl" to KeyEvent.KEYCODE_CTRL_LEFT, "Win" to KeyEvent.KEYCODE_META_LEFT, "Alt" to KeyEvent.KEYCODE_ALT_LEFT, "Space" to KeyEvent.KEYCODE_SPACE, "Alt" to KeyEvent.KEYCODE_ALT_RIGHT, "Ctrl" to KeyEvent.KEYCODE_CTRL_RIGHT), 45)
@@ -311,7 +313,7 @@ class GlitchKeysImeService : InputMethodService() {
         val params = win.attributes
 
         if (floatingMode) {
-            params.width = dp(330)
+            params.width = dp(if (winlatorMode) 300 else 330)
             params.height = WindowManager.LayoutParams.WRAP_CONTENT
             params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             params.y = dp(80)
