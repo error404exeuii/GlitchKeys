@@ -5,6 +5,7 @@ import android.inputmethodservice.InputMethodService
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +20,7 @@ class GlitchKeysImeService : InputMethodService() {
     private var floatingMode = false
     private var showingEmoji = false
     private var showingMenu = false
+    private var winlatorMode = false
 
     private val emojis = listOf(
         "😀","😃","😄","😁","😆","😅","😂","🤣",
@@ -57,6 +59,16 @@ class GlitchKeysImeService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
+
+        toolbar.addView(
+            keyButton("WIN", 12f) {
+                winlatorMode = !winlatorMode
+                showingEmoji = false
+                showingMenu = false
+                refreshKeyboard()
+            },
+            keyParams(1.2f)
+        )
 
         toolbar.addView(
             keyButton("☻") {
@@ -103,10 +115,33 @@ class GlitchKeysImeService : InputMethodService() {
         when {
             showingEmoji -> addEmojiPanel(panel)
             showingMenu -> addMenuPanel(panel)
+            winlatorMode -> addPcKeyboard(panel)
             else -> addLetterKeyboard(panel)
         }
 
         return panel
+    }
+
+
+    private fun addPcKeyboard(panel: LinearLayout) {
+        fun row(keys: List<Pair<String, Int?>>, height: Int = 43) {
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            keys.forEach { (label, code) ->
+                line.addView(keyButton(label, if (label.length > 4) 11f else 14f) {
+                    if (code != null) sendDownUpKeyEvents(code)
+                    else currentInputConnection?.commitText(label, 1)
+                }, keyParams(if (label in listOf("Backspace", "Enter", "Shift", "Ctrl", "Alt", "Space")) 1.5f else 1f))
+            }
+            panel.addView(line, rowParams(height))
+        }
+        row(listOf("Esc" to KeyEvent.KEYCODE_ESCAPE) + (1..12).map { "F$it" to (KeyEvent.KEYCODE_F1 + it - 1) }, 40)
+        row(listOf("~" to null, "1" to null, "2" to null, "3" to null, "4" to null, "5" to null, "6" to null, "7" to null, "8" to null, "9" to null, "0" to null, "-" to null, "=" to null, "Backspace" to KeyEvent.KEYCODE_DEL), 43)
+        row(listOf("Tab" to KeyEvent.KEYCODE_TAB) + "qwertyuiop".map { it.toString() to null } + listOf("[" to null, "]" to null, "slash" to null), 43)
+        row(listOf("Caps" to KeyEvent.KEYCODE_CAPS_LOCK) + "asdfghjkl".map { it.toString() to null } + listOf(";" to null, "'" to null, "Enter" to KeyEvent.KEYCODE_ENTER), 43)
+        row(listOf("Shift" to KeyEvent.KEYCODE_SHIFT_LEFT) + "zxcvbnm".map { it.toString() to null } + listOf("," to null, "." to null, "/" to null, "Shift" to KeyEvent.KEYCODE_SHIFT_RIGHT), 43)
+        row(listOf("Ctrl" to KeyEvent.KEYCODE_CTRL_LEFT, "Win" to KeyEvent.KEYCODE_META_LEFT, "Alt" to KeyEvent.KEYCODE_ALT_LEFT, "Space" to KeyEvent.KEYCODE_SPACE, "Alt" to KeyEvent.KEYCODE_ALT_RIGHT, "Ctrl" to KeyEvent.KEYCODE_CTRL_RIGHT), 45)
+        row(listOf("Ins" to KeyEvent.KEYCODE_INSERT, "Home" to KeyEvent.KEYCODE_MOVE_HOME, "PgUp" to KeyEvent.KEYCODE_PAGE_UP, "Del" to KeyEvent.KEYCODE_FORWARD_DEL, "End" to KeyEvent.KEYCODE_MOVE_END, "PgDn" to KeyEvent.KEYCODE_PAGE_DOWN, "↑" to KeyEvent.KEYCODE_DPAD_UP), 43)
+        row(listOf("←" to KeyEvent.KEYCODE_DPAD_LEFT, "↓" to KeyEvent.KEYCODE_DPAD_DOWN, "→" to KeyEvent.KEYCODE_DPAD_RIGHT), 43)
     }
 
     private fun addEmojiPanel(panel: LinearLayout) {
